@@ -2,7 +2,7 @@
 
 **Conference** `-`
 
-[Dataset](https://huggingface.co/datasets/yoonLM/CarryKV) · [Experiment guide](EXPERIMENTS.md) · [Model sources](https://huggingface.co/datasets/yoonLM/CarryKV#model-sources)
+[Dataset](https://huggingface.co/datasets/yoonLM/CarryKV) · [Experiment guide](EXPERIMENTS.md) · [Model sources](https://huggingface.co/datasets/yoonLM/CarryKV#model-sources) · [Citation](#citation)
 
 Can a model answer the same question differently when the visible memory is identical? CarryKV keeps the memory tokens’ contextualized keys and values, evicts the source history, and attaches the retained states to a fresh prefix.
 
@@ -27,7 +27,7 @@ On NatRel, we also evaluate whether a cache built with one question can answer a
 
 ## Reproduce results on CPU
 
-Use Python 3.10 or later. The downloader reads a fixed dataset revision and checks every file against [data.sha256](data.sha256). For a private snapshot, authenticate with a Hugging Face account that has dataset access.
+Use Python 3.10 or later. The downloader reads a fixed dataset revision and checks every file against [data.sha256](data.sha256).
 
 ```bash
 git clone https://github.com/Yoon-Jeong-ho/CarryKV.git
@@ -66,3 +66,19 @@ python score_run.py outputs/example.jsonl
 | [generate.py](generate.py) · [score_run.py](score_run.py) | Run individual conditions and score new predictions |
 | [reproduce.py](reproduce.py) · [paired.py](paired.py) | Recompute paper estimates and paired tests |
 | [test_reproduction.py](test_reproduction.py) | Check counts, disjoint splits, model coverage and selected heads |
+
+## License
+
+The code is available under the [MIT License](LICENSE). Original synthetic evaluation inputs are licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). See the [dataset terms](https://huggingface.co/datasets/yoonLM/CarryKV/blob/main/LICENSE.md) for the scope of the input license and the terms for model outputs.
+
+## Citation
+
+```bibtex
+@misc{yoon2026carrykv,
+  title  = {Same Text, Different Bindings: Relational Memory in Contextualized {KV} States},
+  author = {Yoon, Jeongho and Lim, Heuiseok},
+  year   = {2026},
+  note   = {Manuscript},
+  url    = {https://github.com/Yoon-Jeong-ho/CarryKV}
+}
+```

@@ -1,0 +1,22 @@
+cff-version: 1.2.0
+message: "Please cite the accompanying manuscript when using CarryKV."
+type: software
+title: "CarryKV"
+authors:
+  - family-names: Yoon
+    given-names: Jeongho
+  - family-names: Lim
+    given-names: Heuiseok
+repository-code: "https://github.com/Yoon-Jeong-ho/CarryKV"
+license: MIT
+preferred-citation:
+  type: unpublished
+  title: "Same Text, Different Bindings: Relational Memory in Contextualized KV States"
+  authors:
+    - family-names: Yoon
+      given-names: Jeongho
+    - family-names: Lim
+      given-names: Heuiseok
+  year: 2026
+  notes: "Manuscript"
+  url: "https://github.com/Yoon-Jeong-ho/CarryKV"

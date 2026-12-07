@@ -1,6 +1,6 @@
 # Experiment guide
 
-[Data snapshot](https://huggingface.co/datasets/yoonLM/CarryKV/tree/7a9d4650aedaf67ecdda75999d573773ac036f04) · [Model revisions](https://huggingface.co/datasets/yoonLM/CarryKV/blob/7a9d4650aedaf67ecdda75999d573773ac036f04/models.json) · [Evaluation code](reproduce.py)
+[Data snapshot](https://huggingface.co/datasets/yoonLM/CarryKV/tree/410ed93b600f76799d1efdfff05a6a001ef4c0b9) · [Model revisions](https://huggingface.co/datasets/yoonLM/CarryKV/blob/410ed93b600f76799d1efdfff05a6a001ef4c0b9/models.json) · [Evaluation code](reproduce.py)
 
 ## Find a result
 
@@ -53,7 +53,7 @@ Each JSONL row contains the task, model, source index and scored record. A new o
 ## Reading the numbers
 
 - A changed-answer score counts the two histories separately. Dual recovery requires both answers for one target. The controlled denominator is 800 changed answers or 400 events. NatRel has 480 answers or 240 events per checkpoint.
-- The other-question grid uses all ordered pairs of distinct construction and evaluation questions. The three reuse conditions have 240, 720 and 120 dual events per checkpoint for matched, other and first-question reuse. The raw CarryKV changed-answer mean for other questions is 87.9487179%. The paper displays 88.0% after rounding the intermediate percentage to 87.95%. The JSON retains the unrounded mean.
+- The other-question grid uses all ordered pairs of distinct construction and evaluation questions. The three reuse conditions have 240, 720 and 120 dual events per checkpoint for matched, other and first-question reuse. Figure 3 and Table 16 report 87.9% changed-answer accuracy for CarryKV on other questions. The calculation rounds the mean of 87.9487179% once, after averaging across checkpoints. The JSON retains the full precision.
 - Table 4 and 11 arrays contain donor matches on changed targets followed by receiver matches on unchanged targets. Table 5 ranks heads on the first 100 pairs, then evaluates interventions on the other 100. The random baseline averages three layer-matched samples.
 - Table 19 pools 215 eligible model–question records. The primary and independent controlled audits use 90 and 86 questions respectively. The card provides the exact annotation instructions. Replaying labels makes no external judge calls.
 - `paired.py` resamples complete source pairs 10,000 times and uses 19,999 two-sided sign flips. The last-32 tests use their original three-checkpoint and ten-checkpoint families. The query-conditioning family includes both metrics and both conditions across 13 checkpoints.
