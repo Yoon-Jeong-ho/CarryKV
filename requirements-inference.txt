@@ -1,0 +1,6 @@
+-r requirements.txt
+torch==2.8.0
+transformers @ git+https://github.com/huggingface/transformers.git@c9faacd7d57459157656bdffe049dabb6293f011
+accelerate
+sentencepiece
+safetensors

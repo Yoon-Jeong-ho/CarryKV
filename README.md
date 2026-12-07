@@ -1,0 +1,68 @@
+# Same Text, Different Bindings: Relational Memory in Contextualized KV States
+
+**Conference** `-`
+
+[Dataset](https://huggingface.co/datasets/yoonLM/CarryKV) · [Experiment guide](EXPERIMENTS.md) · [Model sources](https://huggingface.co/datasets/yoonLM/CarryKV#model-sources)
+
+Can a model answer the same question differently when the visible memory is identical? CarryKV keeps the memory tokens’ contextualized keys and values, evicts the source history, and attaches the retained states to a fresh prefix.
+
+We test this with pairs of histories in which two assignments change. **Dual recovery** counts a target only when the model answers correctly under both histories.
+
+## Main results
+
+| Controlled inventory | Fresh Text | CarryKV |
+| --- | ---: | ---: |
+| Qwen3-4B | 0 / 400 | **216 / 400** |
+| Qwen3-8B | 0 / 400 | **262 / 400** |
+| Llama-3.1-8B Instruct | 0 / 400 | **289 / 400** |
+
+On NatRel, we also evaluate whether a cache built with one question can answer another. Each entry below is mean dual recovery over 13 checkpoints.
+
+| Cache construction and evaluation | SnapKV | CarryKV |
+| --- | ---: | ---: |
+| Query-independent, last 32 memory tokens for SnapKV | 34.6% | **80.3%** |
+| Same question | **95.4%** | 92.3% |
+| Different question | 19.2% | **81.4%** |
+| First question, then subsequent questions | 26.0% | **81.7%** |
+
+## Reproduce results on CPU
+
+Use Python 3.10 or later. The downloader reads a fixed dataset revision and checks every file against [data.sha256](data.sha256). For a private snapshot, authenticate with a Hugging Face account that has dataset access.
+
+```bash
+git clone https://github.com/Yoon-Jeong-ho/CarryKV.git
+cd CarryKV
+python -m pip install -r requirements.txt
+python fetch_data.py
+python reproduce.py
+python paired.py
+python -m unittest -v
+```
+
+`results.json` contains the measurements grouped by paper table, plus per-checkpoint counts. `paired.json` contains source-pair bootstrap intervals, sign-flip tests and Holm-adjusted probabilities. These commands operate on released predictions and measurements without loading model weights.
+
+## Run a checkpoint
+
+The [experiment guide](EXPERIMENTS.md) lists model access, the inference environment and the mapping from paper results to commands. To inspect available combinations and check the first input without loading a model, run
+
+```bash
+python generate.py --list
+python generate.py --task natrel --model qwen4 --limit 1 --check-inputs
+```
+
+With the pinned checkpoint in the local Hugging Face cache, generate and score one pair.
+
+```bash
+python generate.py --task natrel --model qwen4 --limit 1 --output outputs/example.jsonl
+python score_run.py outputs/example.jsonl
+```
+
+## Repository layout
+
+| Path | Contents |
+| --- | --- |
+| [carrykv/](carrykv/) | Cache slicing, positional rebasing, restart construction, writers and scoring |
+| [native/](native/) | Model adapters, selection rules, generation and causal interventions |
+| [generate.py](generate.py) · [score_run.py](score_run.py) | Run individual conditions and score new predictions |
+| [reproduce.py](reproduce.py) · [paired.py](paired.py) | Recompute paper estimates and paired tests |
+| [test_reproduction.py](test_reproduction.py) | Check counts, disjoint splits, model coverage and selected heads |

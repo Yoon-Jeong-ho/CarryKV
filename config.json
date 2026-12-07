@@ -1,0 +1,20 @@
+{
+  "question_suffix": "When memory uses E[...] and V[...], they denote independent unpaired subject and candidate-value sets, not index-wise mappings. Explicit fact statements remain mappings. Reply with one value label only, without the field, entity or relation.",
+  "scoring": {
+    "version": "natural_binding_v2_content_v1",
+    "primary": "canonical_content_correct",
+    "secondary": "strict_exact_match",
+    "weekday_aliases": true,
+    "terminal_punctuation": [
+      ".",
+      "!"
+    ],
+    "balanced_wrappers": [
+      "quotes",
+      "backticks"
+    ],
+    "multiple_candidates": "reject",
+    "arbitrary_gold_substring": "reject",
+    "wrong_entity_or_relation_field": "reject"
+  }
+}

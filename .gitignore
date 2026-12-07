@@ -1,0 +1,16 @@
+__pycache__/
+*.py[cod]
+.venv/
+.env
+.cache/
+.ruff_cache/
+.pytest_cache/
+.DS_Store
+data/
+outputs/
+results.json
+paired.json
+*.safetensors
+*.pt
+*.bin
+*.log
