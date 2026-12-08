@@ -24,7 +24,7 @@ def score(rows):
             grid.append(pair)
         counts = {arm + "_" + use: reuse(grid, arm, use) for arm in ("snap", "carry")
                   for use in ("matched", "other", "first")}
-    elif task in ("controlled", "ungrouped", "natrel", "retention", "falcon", "quantized",
+    elif task in ("controlled", "ungrouped", "natrel", "retention", "retention-controlled", "falcon", "quantized",
                   "length-1k", "length-4k", "length-8k", "facts16", "attention"):
         pairs = [{"id": r["pair_id"], **{h: r["branches"][h]["answers"] for h in ("H0", "H1")}}
                  for r in records]

@@ -38,6 +38,7 @@ def registry(folder):
         "constrained": ("controlled/A", Q),
         "natrel": (N, tags("natrel")),
         "retention": (N, tags("retention")),
+        "retention-controlled": (B, tags("retention_controlled")),
         "reuse": (N, tags("reuse/natrel")),
         "reuse-controlled": (B, tags("reuse/controlled")),
         "summary": (N, tags("summary")),
@@ -107,7 +108,7 @@ def backend(args):
     if name.startswith("LGAI-EXAONE/") and not args.trust_exaone_code:
         raise ValueError("Review the pinned EXAONE model code before enabling --trust-exaone-code.")
     check({**rb.PINNED, **model_adapters.ADD_PINNED}[name] == revision, "Checkpoint mismatch")
-    if args.task in ("retention", "reuse", "reuse-controlled", "summary"):
+    if args.task in ("retention", "retention-controlled", "reuse", "reuse-controlled", "summary"):
         adapters.install()
         loader = rb.load_backend
     else:
@@ -138,6 +139,10 @@ def generate(be, pair, args):
         return evaluate(be, pair, task, args.model)
     if task == "natrel":
         return natrel.run_pair(be, pair)
+    if task == "retention-controlled":
+        from controlled_retention import run_pair
+
+        return run_pair(be, pair, base)
     if task == "retention":
         return natrel_retention.run_pair(be, pair, RETENTION, None, False)
     if task in ("reuse", "reuse-controlled"):

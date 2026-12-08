@@ -38,6 +38,57 @@ class PaperTests(unittest.TestCase):
             self.assertEqual(scores["cached_text"]["dual"], 0)
         self.assertEqual(self.t["1,9"]["llama"]["full"]["dual"], 399)
 
+    def test_controlled_retention(self):
+        from score_run import score
+
+        expected = {
+            "qwen4": [(55, 21), (455, 203), (437, 160), (585, 216), (725, 343), (655, 272), (439, 162), (1700, 618)],
+            "qwen8": [(41, 15), (532, 224), (596, 259), (635, 262), (758, 363), (710, 321), (396, 135), (1949, 819)],
+            "qwen14": [(77, 34), (631, 275), (618, 286), (706, 318), (785, 390), (757, 360), (945, 428), (2150, 992)],
+            "llama8": [(84, 36), (637, 276), (677, 303), (668, 289), (789, 391), (719, 325), (783, 345), (1929, 795)],
+        }
+        for model, pairs in expected.items():
+            row = self.t["16A"][model]
+            independent = row["independent"]
+            self.assertEqual("h2o_head" in independent, model == "qwen4")
+            results = [independent[k] for k in
+                       ("snapkv_head_noS", "snapkv_head", "snapkv_head_fullS", "carry")]
+            results.extend(row[use][arm] for use in ("matched", "other") for arm in ("snap", "carry"))
+            self.assertEqual([(r["changed"], r["dual"]) for r in results], pairs)
+            batch = []
+            for p in read(DATA / f"records/retention_controlled/{model}.jsonl.gz"):
+                branches = {h: {"answers": p[h]} for h in ("H0", "H1")}
+                batch.append(dict(task="retention-controlled", model=model,
+                                  record=dict(pair_id=p["id"], branches=branches)))
+            self.assertEqual(score(batch)["counts"], independent)
+        h2o = self.t["16A"]["qwen4"]["independent"]["h2o_head"]
+        self.assertEqual((h2o["changed"], h2o["answers"], h2o["dual"], h2o["events"]), (25, 800, 11, 400))
+        gains = [x["other_dual_gain_pp"] for x in self.t["16A"].values()]
+        self.assertEqual((min(gains), max(gains)), (37.5, 57.0))
+
+    def test_length_contrasts(self):
+        from paired import revision_contrasts
+
+        for task, scores in zip(("1k", "4k", "8k", "facts16"),
+                                 ([69.6, 50.8], [66.7, 45.8], [62.9, 40.0], [75.0, 65.0])):
+            self.assertEqual([round(x, 1) for x in self.t["10B"][task]["carry"]], scores)
+            self.assertEqual(self.t["length"][task]["carry"]["events"], 200 if task == "facts16" else 120)
+        tests = revision_contrasts(DATA)
+        self.assertEqual(tests["8k_minus_1k"]["changed"]["p"], 0.03345)
+        self.assertEqual(tests["8k_minus_1k"]["dual"]["p"], 0.0285)
+        self.assertEqual(tests["qwen4_minus_last32"]["changed"]["interval_pp"], [9.125, 23.375])
+        self.assertEqual(tests["qwen4_minus_last32"]["dual"]["interval_pp"], [-5.25, 12.0])
+
+    def test_natrel_reader(self):
+        from reproduce import answerability
+
+        self.assertEqual(self.t["A.1"]["all"], dict(correct=958, total=960))
+        self.assertEqual(self.t["A.1"]["changed"], dict(correct=480, total=480))
+        nat = {r["id"]: r for r in read(DATA / "inputs/natrel/natrel_pairs.jsonl")}
+        judgments = read(DATA / "audit/natrel_answerability.jsonl.gz")
+        with self.assertRaises(ValueError):
+            answerability(nat, judgments[:-1] + judgments[:1])
+
     def test_natrel(self):
         self.assertEqual(len(self.t["3"]), 14)
         self.assertEqual(len(self.t["per_checkpoint"]["retention"]), 13)

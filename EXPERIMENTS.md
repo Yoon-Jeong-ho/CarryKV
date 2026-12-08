@@ -1,6 +1,6 @@
 # Experiment guide
 
-[Data snapshot](https://huggingface.co/datasets/yoonLM/CarryKV/tree/410ed93b600f76799d1efdfff05a6a001ef4c0b9) · [Model revisions](https://huggingface.co/datasets/yoonLM/CarryKV/blob/410ed93b600f76799d1efdfff05a6a001ef4c0b9/models.json) · [Evaluation code](reproduce.py)
+[Data snapshot](https://huggingface.co/datasets/yoonLM/CarryKV/tree/e2a61e9c8ca5ddba5085db57a8182c82713a7475) · [Model revisions](https://huggingface.co/datasets/yoonLM/CarryKV/blob/e2a61e9c8ca5ddba5085db57a8182c82713a7475/models.json) · [Evaluation code](reproduce.py)
 
 ## Find a result
 
@@ -15,17 +15,51 @@ Download the snapshot with `python fetch_data.py`. Run `python reproduce.py --ta
 | Tables 6 and 17 | `6,17` | `records/writers` | `natural`, `constrained` |
 | Table 7 | `7` | Cohort sizes in `inputs` and checkpoint coverage | Input counts |
 | Table 8 | `8` | `records/inventory` | `scale8`, `duplicate8` |
-| Table 10 | `10` | `records/placement` | `placement`, `neutral` |
+| Table 10A | `10` | `records/placement` | `placement`, `neutral` |
+| Table 10B | `10B` and `length` | `records/length` | `length-1k`, `length-4k`, `length-8k`, `facts16` |
 | Table 12 | `12` | `records/keys/restore.jsonl.gz` | Scored interventions |
 | Table 13 | `13` | `records/ungrouped` | `ungrouped` |
 | Tables 14 and 15 | `14,15` | `records/budget`, `records/controlled` | Scored selection records |
-| Table 16 and Figure 3 | `16,Fig3` | `records/reuse` and Table 2 for the independent condition | `reuse`, `reuse-controlled` |
+| Table 16A | `16A` | `records/retention_controlled`, `records/reuse/controlled` | `retention-controlled`, `reuse-controlled` |
+| Table 16B and Figure 3 | `16B`, `16,Fig3` | `records/reuse/natrel`, `records/retention` | `retention`, `reuse` |
+| Appendix A.1 | `A.1` | `audit/natrel_answerability.jsonl.gz`, `inputs/natrel` | Saved independent reader scores |
 | Table 18 | `18`, `judges` | `records/writers/syntax.jsonl.gz`, `audit` | Fixed annotation labels |
 | Table 19 | `19` | `records/summary` | `summary` with fixed labels for the original outputs |
 | Table 20 | `20` | `records/writers/derived.jsonl.gz` | Scored derived inventories |
 | Tables 21 and 22 | `21`, `22` | `records/cost` | Recorded bytes and timings |
 
-Additional text results include `length-1k`, `length-4k`, `length-8k`, `facts16`, `quantized`, `falcon` and `triples`. The replay also covers the sentence, schema, development, control and adjacency checks. The Table 7 block gives core cohort sizes. The table's design descriptions are in the paper.
+Additional text results include `quantized`, `falcon` and `triples`. The replay also covers the sentence, schema, development, control and adjacency checks. The Table 7 block gives core cohort sizes. The table's design descriptions are in the paper.
+
+## Controlled retention and question reuse
+
+Run `python reproduce.py --table 16A` to read the controlled counts for Qwen3-4B, Qwen3-8B, Qwen3-14B and Llama-3.1-8B. The independent and matched runs each have 800 changed answers and 400 dual events. Other-question reuse has 2,400 answers and 1,200 events per checkpoint. `other_dual_gain_pp` compares CarryKV with SnapKV on those other questions.
+
+| Independent arm | Selection rule |
+| --- | --- |
+| `h2o_head` | Qwen3-4B only. Keep the most recent floor(K/2) history positions and fill the remaining slots by accumulated attention over the prompt and memory. |
+| `snapkv_head_noS` | Score history positions preceding the last 32 prompt tokens using attention from that window. |
+| `snapkv_head` | Observe the last 32 memory tokens. |
+| `snapkv_head_fullS` | Observe all memory tokens. |
+| `carry` | Retain all K memory states. |
+
+Each layer and KV head has a budget of K positions equal to the memory length. The independent selector inputs precede the question. In query-aware runs both methods receive the capture question. H2O is absent on the three checkpoints where it was not run.
+
+To generate and score a controlled pair after caching the checkpoint, run
+
+```bash
+python generate.py --task retention-controlled --model qwen4 --limit 1 --output outputs/selection.jsonl
+python score_run.py outputs/selection.jsonl
+python generate.py --task reuse-controlled --model qwen4 --limit 1 --output outputs/reuse.jsonl
+python score_run.py outputs/reuse.jsonl
+```
+
+Omit `--limit 1` to run all 200 pairs. Select a new output file for each run. The dataset stores per-question correctness for these independent selectors. The replay requires no GPU.
+
+## History length and reader checks
+
+`python reproduce.py --table 10B` prints changed accuracy and dual recovery in percent, in that order. The 1K, 4K and 8K runs share 60 pairs. The 16-fact test uses a separate 100 pairs. The 64-pair placement study belongs to Table 10A. `python paired.py` writes `controlled_contrasts.json` alongside the NatRel results in `paired.json`. The controlled contrasts use 10,000 source-pair bootstrap draws and 19,999 paired sign flips. The reported length p-values are unadjusted. Each longer context is compared with 1K.
+
+`python reproduce.py --table A.1` counts an independent reader's correct answers across both histories. The input for each judgment was one complete conversation and one question. The released scores reproduce the reader check without external API calls.
 
 ## Generation environment
 
@@ -53,7 +87,7 @@ Each JSONL row contains the task, model, source index and scored record. A new o
 ## Reading the numbers
 
 - A changed-answer score counts the two histories separately. Dual recovery requires both answers for one target. The controlled denominator is 800 changed answers or 400 events. NatRel has 480 answers or 240 events per checkpoint.
-- The other-question grid uses all ordered pairs of distinct construction and evaluation questions. The three reuse conditions have 240, 720 and 120 dual events per checkpoint for matched, other and first-question reuse. Figure 3 and Table 16 report 87.9% changed-answer accuracy for CarryKV on other questions. The calculation rounds the mean of 87.9487179% once, after averaging across checkpoints. The JSON retains the full precision.
+- The other-question grid uses all ordered pairs of distinct construction and evaluation questions. On NatRel the three reuse conditions have 240, 720 and 120 dual events per checkpoint for matched, other and first-question reuse. Figure 3 and Table 16B report 87.9% changed-answer accuracy for CarryKV on other questions. The calculation rounds the mean of 87.9487179% once, after averaging across checkpoints. The JSON retains the full precision.
 - Table 4 and 11 arrays contain donor matches on changed targets followed by receiver matches on unchanged targets. Table 5 ranks heads on the first 100 pairs, then evaluates interventions on the other 100. The random baseline averages three layer-matched samples.
 - Table 19 pools 215 eligible model–question records. The primary and independent controlled audits use 90 and 86 questions respectively. The card provides the exact annotation instructions. Replaying labels makes no external judge calls.
 - `paired.py` resamples complete source pairs 10,000 times and uses 19,999 two-sided sign flips. The last-32 tests use their original three-checkpoint and ten-checkpoint families. The query-conditioning family includes both metrics and both conditions across 13 checkpoints.

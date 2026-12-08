@@ -159,6 +159,57 @@ def heads(data, tag, rows):
     )
 
 
+def answerability(nat, records):
+    expected = {
+        (pid, h, q["id"]): q["intervention_target"]
+        for pid, pair in nat.items() for h in ("H0", "H1") for q in pair[h]["questions"]
+    }
+    check(len(expected) == 960, "NatRel reader coverage")
+    results = {"all": 0, "changed": 0, "unchanged": 0}
+    totals = results.copy()
+    for r in records:
+        key = (r["pair_id"], r["history"], r["query_id"])
+        check(key in expected and type(r["correct"]) is bool, "Invalid or repeated reader judgment")
+        for group in ("all", expected.pop(key)):
+            totals[group] += 1
+            results[group] += int(r["correct"])
+    check(not expected, "Incomplete reader judgments")
+    return {k: {"correct": results[k], "total": totals[k]} for k in results}
+
+
+def controlled_table(data, grid):
+    """Join independent selectors to the same 200 pairs used for query-aware reuse."""
+    inputs = {p["id"]: p for p in read(data / "inputs/controlled/B.jsonl")}
+    check(len(inputs) == 200 and set(grid) == {"qwen4", "qwen8", "qwen14", "llama8"},
+          "Controlled panel coverage")
+    result = {}
+    for model, conditions in grid.items():
+        arms = ["snapkv_head_noS", "snapkv_head", "snapkv_head_fullS", "carry"]
+        if model == "qwen4":
+            arms.insert(0, "h2o_head")
+        rows = read(data / f"records/retention_controlled/{model}.jsonl.gz")
+        check(len(rows) == 200 and {r["id"] for r in rows} == inputs.keys(), "Controlled pair IDs")
+        for r in rows:
+            for h in ("H0", "H1"):
+                qs = inputs[r["id"]][h]["questions"]
+                for ans, q in zip(r[h], qs, strict=True):
+                    check((ans["query_id"], ans["gold"], ans["changed"]) ==
+                          (q["id"], q["gold"], q["intervention_target"]), "Controlled target mismatch")
+                    check(set(ans["arms"]) == set(arms) and all(
+                        type(v["correct"]) is bool for v in ans["arms"].values()
+                    ), "Missing or unexpected head-wise result")
+        independent = {arm: metrics(rows, arm) for arm in arms}
+        row = {"independent": independent}
+        for use, n in (("matched", 400), ("other", 1200)):
+            row[use] = {arm: conditions[f"{arm}_{use}"] for arm in ("snap", "carry")}
+            check(all((v["answers"], v["events"]) == (2*n, n) for v in row[use].values()),
+                  "Controlled reuse denominator")
+        row["other_dual_gain_pp"] = 100 * (row["other"]["carry"]["dual"]
+                                            - row["other"]["snap"]["dual"]) / 1200
+        result[model] = row
+    return result
+
+
 def tables(data):
     out = {}
 
@@ -212,6 +263,7 @@ def tables(data):
             )
             retain[m].update({arm: base[m][arm] for arm in ("text", "carry")})
     check(len(base) == 14 and len(retain) == 13, "Incorrect model universe")
+    out["A.1"] = answerability(nat, read(data / "audit/natrel_answerability.jsonl.gz"))
     out["2"] = {arm: average([rates(v[arm]) for v in retain.values()]) for arm in retain["qwen4"]}
     out["3"] = {m: rates(v["carry"]) for m, v in base.items()}
     out["per_checkpoint"] = dict(natrel=base, retention=retain)
@@ -219,6 +271,14 @@ def tables(data):
         grid = {}
         for m in directory("reuse/" + source):
             a = rows("reuse/" + source + "/" + m)
+            if source == "controlled":
+                ref = {p["id"]: p for p in read(data / "inputs/controlled/B.jsonl")}
+                check(len(a) == len(ref) and {p["id"] for p in a} == ref.keys(), "Reuse pair IDs")
+                for p in a:
+                    for h in ("H0", "H1"):
+                        for q, saved in zip(ref[p["id"]][h]["questions"], p[h]["questions"], strict=True):
+                            check((q["id"], q["gold"], q["intervention_target"]) ==
+                                  (saved["query_id"], saved["gold"], saved["changed"]), "Reuse target")
             grid[m] = {
                 arm + "_" + cond: reuse(a, arm, cond)
                 for arm in ("snap", "carry")
@@ -233,6 +293,9 @@ def tables(data):
         out["per_checkpoint"]["reuse_" + source] = grid
         if source == "natrel":
             out["16,Fig3"] = {k: average([rates(v[k]) for v in grid.values()]) for k in grid["qwen4"]}
+    out["16A"] = controlled_table(data, out["per_checkpoint"]["reuse_controlled"])
+    out["16B"] = {"snap_independent": out["2"]["snapkv_head"],
+                  "carry_independent": out["2"]["carry"], **out["16,Fig3"]}
     # Both directions are counted. The receiver is contextualized before intervention.
     patch = {}
     for tag in directory("transplant"):
@@ -400,6 +463,8 @@ def tables(data):
         for m in MODELS
     }
     out["length"] = {k: paired("length/" + k, ["carry", "text"]) for k in directory("length")}
+    out["10B"] = {key: {arm: rates(scores) for arm, scores in out["length"][key].items()}
+                  for key in ("1k", "4k", "8k", "facts16")}
     out["quantization"] = paired("keys/quantized", ["carry", "carry_q8"])
     out["recurrent"] = paired("recurrent/falcon", ["text", "carry_state"])
     out["triples"] = {

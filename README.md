@@ -25,6 +25,8 @@ On NatRel, we also evaluate whether a cache built with one question can answer a
 | Different question | 19.2% | **81.4%** |
 | First question, then subsequent questions | 26.0% | **81.7%** |
 
+On the 200 controlled pairs, reusing the cache for a different question gives CarryKV a **37.5–57.0 percentage point** advantage in dual recovery over query-aware SnapKV across four checkpoints. [Table 16A](EXPERIMENTS.md#controlled-retention-and-question-reuse) separates this comparison from capture without a question and evaluation on the original question.
+
 ## Reproduce results on CPU
 
 Use Python 3.10 or later. The downloader reads a fixed dataset revision and checks every file against [data.sha256](data.sha256).
@@ -34,12 +36,12 @@ git clone https://github.com/Yoon-Jeong-ho/CarryKV.git
 cd CarryKV
 python -m pip install -r requirements.txt
 python fetch_data.py
-python reproduce.py
+python reproduce.py --table 16A
 python paired.py
 python -m unittest -v
 ```
 
-`results.json` contains the measurements grouped by paper table, plus per-checkpoint counts. `paired.json` contains source-pair bootstrap intervals, sign-flip tests and Holm-adjusted probabilities. These commands operate on released predictions and measurements without loading model weights.
+`results.json` contains the measurements grouped by paper table, plus per-checkpoint counts. `paired.json` contains source-pair bootstrap intervals, sign-flip tests and Holm-adjusted probabilities. `controlled_contrasts.json` contains the length and controlled last-32 comparisons. These commands operate on released predictions and measurements without loading model weights.
 
 ## Run a checkpoint
 

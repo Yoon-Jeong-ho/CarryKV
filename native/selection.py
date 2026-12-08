@@ -133,7 +133,7 @@ def group_mean(a, groups):
 
 
 @torch.inference_mode()
-def capture(be, scaffold, ids):
+def capture(be, scaffold, ids, *, h2o=False):
     """[head|H|tail] in one forward then S token by token, all with attentions; returns scores."""
     model = be.model
     groups = model.config.num_key_value_heads
@@ -141,6 +141,11 @@ def capture(be, scaffold, ids):
     hs = slice(hstart, hstart + hlen)
     out = attn_forward(model, scaffold.generation_ids, None, 0)
 
+    scores = {}
+    if h2o:
+        scores["h2o_acc"] = torch.stack(
+            [group_mean(a, groups)[:, :, hs].sum(dim=1) for a in out.attentions]
+        )
     cache = out.past_key_values
     del out
     torch.cuda.empty_cache()
@@ -153,6 +158,8 @@ def capture(be, scaffold, ids):
         out = attn_forward(model, [token], cache, past)
         r = torch.stack([group_mean(a, groups)[:, -1, hs] for a in out.attentions])
         rows.append(r)
+        if h2o:
+            scores["h2o_acc"] += r
         if i >= n - 4:
             layer_scores = [a.float().mean(dim=1)[0, -1, hs] for a in out.attentions]
             gscore += torch.stack(layer_scores).mean(dim=0) / 4
@@ -161,7 +168,7 @@ def capture(be, scaffold, ids):
         raise AssertionError("capture missing a token")
     snap = torch.stack(rows[-SNAP_WINDOW:]).sum(dim=0)
     snap_full = torch.stack(rows).sum(dim=0)
-    return cache, prompt, {"global": gscore, "snap_raw": snap, "snap_full": snap_full}
+    return cache, prompt, {**scores, "global": gscore, "snap_raw": snap, "snap_full": snap_full}
 
 
 @torch.inference_mode()

@@ -24,6 +24,44 @@ def holm(items):
         r["p_holm"] = running
 
 
+def revision_contrasts(data):
+    """Pair-level scope for Tables 10B and 16A, separate from the NatRel Holm families."""
+    def load(name, n):
+        rows = read(data / "records" / (name + ".jsonl.gz"))
+        by_id = {p["id"]: p for p in rows}
+        check(len(rows) == len(by_id) == n, "Missing or duplicate contrast pair")
+        return by_id
+
+    def compare(a, arm, b, other, seed):
+        check(a.keys() == b.keys(), "Contrast pair mismatch")
+        keys = sorted(a)
+        for key in keys:
+            for h in ("H0", "H1"):
+                def targets(pair):
+                    return [(q["query_id"], q["gold"], q["changed"]) for q in pair[h]]
+                check(targets(a[key]) == targets(b[key]), "Contrast target mismatch")
+        n = len(keys)
+        idx = np.random.default_rng(seed).integers(0, n, size=(10000, n))
+        signs = np.random.default_rng(seed + 1).choice((-1, 1), size=(19999, n))
+        left = [metrics([a[k]], arm) for k in keys]
+        right = [metrics([b[k]], other) for k in keys]
+        result = {}
+        for metric, den in (("changed", 4), ("dual", 2)):
+            delta = np.array([(x[metric] - y[metric]) / den for x, y in zip(left, right, strict=True)])
+            result[metric] = estimate(delta, idx, signs)
+        return result
+
+    base = load("length/1k", 60)
+    result = {}
+    for length in ("4k", "8k"):
+        trial = load("length/" + length, 60)
+        result[length + "_minus_1k"] = compare(trial, "carry", base, "carry", 2026112601)
+    for tag in ("qwen4", "llama8"):
+        rows = load("retention_controlled/" + tag, 200)
+        result[tag + "_minus_last32"] = compare(rows, "carry", rows, "snapkv_head", 2026112501)
+    return result
+
+
 def run(data):
     n = 120
     indices = np.random.default_rng(2026112501).integers(0, n, size=(10000, n))
@@ -73,8 +111,11 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--data", type=Path, default=ROOT / "data")
     parser.add_argument("--output", type=Path, default=Path("paired.json"))
+    parser.add_argument("--controlled-output", type=Path, default=Path("controlled_contrasts.json"))
     args = parser.parse_args()
     verify_files(args.data)
+    details = revision_contrasts(args.data)
+    args.controlled_output.write_text(json.dumps(details, indent=2) + "\n")
     results = run(args.data)
     args.output.write_text(json.dumps(results, indent=2) + "\n")
     for contrast in sorted(set(r["contrast"] for r in results)):
