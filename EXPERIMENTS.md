@@ -1,6 +1,6 @@
 # Experiment guide
 
-[Data snapshot](https://huggingface.co/datasets/yoonLM/CarryKV/tree/e2a61e9c8ca5ddba5085db57a8182c82713a7475) · [Model revisions](https://huggingface.co/datasets/yoonLM/CarryKV/blob/e2a61e9c8ca5ddba5085db57a8182c82713a7475/models.json) · [Evaluation code](reproduce.py)
+[Data snapshot](https://huggingface.co/datasets/yoonLM/CarryKV/tree/13a2b7cc32b2320c6eaed244907e012a76a15307) · [Model revisions](https://huggingface.co/datasets/yoonLM/CarryKV/blob/13a2b7cc32b2320c6eaed244907e012a76a15307/models.json) · [Evaluation code](reproduce.py)
 
 ## Find a result
 
@@ -29,6 +29,8 @@ Download the snapshot with `python fetch_data.py`. Run `python reproduce.py --ta
 | Tables 21 and 22 | `21`, `22` | `records/cost` | Recorded bytes and timings |
 
 Additional text results include `quantized`, `falcon` and `triples`. The replay also covers the sentence, schema, development, control and adjacency checks. The Table 7 block gives core cohort sizes. The table's design descriptions are in the paper.
+
+For Appendix A.1, run `python build_natrel.py` to validate the archived dialogues and rebuild all 120 pairs. The [NatRel guide](NATREL.md) links the writer inputs, validation rules, reader prompt and summary audit settings.
 
 ## Controlled retention and question reuse
 

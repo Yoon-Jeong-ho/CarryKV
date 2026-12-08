@@ -16,7 +16,7 @@ We test this with pairs of histories in which two assignments change. **Dual rec
 | Qwen3-8B | 0 / 400 | **262 / 400** |
 | Llama-3.1-8B Instruct | 0 / 400 | **289 / 400** |
 
-On NatRel, we also evaluate whether a cache built with one question can answer another. Each entry below is mean dual recovery over 13 checkpoints.
+On [NatRel](NATREL.md), we also evaluate whether a cache built with one question can answer another. Each entry below is mean dual recovery over 13 checkpoints.
 
 | Cache construction and evaluation | SnapKV | CarryKV |
 | --- | ---: | ---: |
@@ -71,7 +71,7 @@ python score_run.py outputs/example.jsonl
 
 ## License
 
-The code is available under the [MIT License](LICENSE). Original synthetic evaluation inputs are licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). See the [dataset terms](https://huggingface.co/datasets/yoonLM/CarryKV/blob/main/LICENSE.md) for the scope of the input license and the terms for model outputs.
+The code is available under the [MIT License](LICENSE). Author-created scenarios, questions and answer keys are licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). See the [dataset terms](https://huggingface.co/datasets/yoonLM/CarryKV/blob/main/LICENSE.md) for the scope of the input license and the terms for model outputs.
 
 ## Citation
 

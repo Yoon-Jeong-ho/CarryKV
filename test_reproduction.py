@@ -28,6 +28,16 @@ class PaperTests(unittest.TestCase):
                 self.assertIn(tag, all_models)
                 self.assertTrue(inputs(DATA, task, tag))
 
+    def test_natrel_construction(self):
+        import build_natrel as natrel
+
+        self.assertEqual(natrel.verify(DATA), 120)
+        with self.assertRaises(ValueError):
+            natrel.swap_text("Oslo Oslo Lima", "Oslo", "Lima")
+        for shard in natrel.writer_inputs(natrel.scenarios()):
+            self.assertEqual(len(shard), 30)
+            self.assertTrue(all("swap" not in item for item in shard))
+
     def test_controlled(self):
         for tag, changed, dual in [("qwen4", 585, 216), ("qwen8", 635, 262), ("llama", 668, 289)]:
             scores = self.t["1,9"][tag]

@@ -5,7 +5,7 @@ from pathlib import Path
 
 from reproduce import ROOT, verify_files
 
-REVISION = "e2a61e9c8ca5ddba5085db57a8182c82713a7475"
+REVISION = "13a2b7cc32b2320c6eaed244907e012a76a15307"
 DATASET = "yoonLM/CarryKV"
 
 
