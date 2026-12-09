@@ -2,7 +2,7 @@
 
 **Conference** `-`
 
-[Dataset](https://huggingface.co/datasets/yoonLM/CarryKV) · [Experiment guide](EXPERIMENTS.md) · [Model sources](https://huggingface.co/datasets/yoonLM/CarryKV#model-sources) · [Citation](#citation)
+[Paper (arXiv:2612.12618)](https://arxiv.org/abs/2612.12618) · [Dataset](https://huggingface.co/datasets/yoonLM/CarryKV) · [Experiment guide](EXPERIMENTS.md) · [Model sources](https://huggingface.co/datasets/yoonLM/CarryKV#model-sources) · [Citation](#citation)
 
 Can a model answer the same question differently when the visible memory is identical? CarryKV keeps the memory tokens’ contextualized keys and values, evicts the source history, and attaches the retained states to a fresh prefix.
 
@@ -77,10 +77,13 @@ The code is available under the [MIT License](LICENSE). Author-created scenarios
 
 ```bibtex
 @misc{yoon2026carrykv,
-  title  = {Same Text, Different Bindings: Relational Memory in Contextualized {KV} States},
-  author = {Yoon, Jeongho and Lim, Heuiseok},
-  year   = {2026},
-  note   = {Manuscript},
-  url    = {https://github.com/Yoon-Jeong-ho/CarryKV}
+  title         = {Same Text, Different Bindings: Relational Memory in Contextualized {KV} States},
+  author        = {Yoon, Jeongho and Lim, Heuiseok},
+  year          = {2026},
+  eprint        = {2612.12618},
+  archivePrefix = {arXiv},
+  primaryClass  = {cs.CL},
+  doi           = {10.48550/arXiv.2612.12618},
+  url           = {https://arxiv.org/abs/2612.12618}
 }
 ```
